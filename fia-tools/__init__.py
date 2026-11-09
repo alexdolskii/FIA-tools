@@ -95,3 +95,8 @@ def fia_field_signal_report():
 
 def fia_diagnostics():
     return _load_script('runtime_diagnostics').main()
+
+
+@_managed
+def fia_web_report():
+    return _load_script('web_report').main()

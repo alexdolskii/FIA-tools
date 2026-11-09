@@ -6,7 +6,7 @@ FIA-tools analyzes nuclei and independently assigned markers in multichannel con
 
 This development version extends the [original protocol](https://www.protocols.io/view/fibroblast-ecm-functional-units-a-medium-throughpu-e6nvwqyz7vmk/v1), associated with `main`. Record the exact commit (`git rev-parse HEAD`), environment and analysis parameters.
 
-[Changes](#changes-from-the-original-version) · [Installation](#installation-and-updating) · [Inputs](#prepare-the-inputs) · [Plate-scheme skill](#plate-scheme-review-and-preparation-skill) · [Run](#run-the-analysis) · [Parameters](#command-line-parameters) · [Results](#results-and-documentation)
+[Web report](#4-build-an-offline-web-report-from-completed-results) · [Changes](#changes-from-the-original-version) · [Installation](#installation-and-updating) · [Inputs](#prepare-the-inputs) · [Plate-scheme skill](#plate-scheme-review-and-preparation-skill) · [Run](#run-the-analysis) · [Parameters](#command-line-parameters) · [Results](#results-and-documentation)
 
 ## Changes from the original version
 
@@ -16,6 +16,7 @@ This development version extends the [original protocol](https://www.protocols.i
 - Independent marker methods are **Foci**, **Nuclear intensity** and **Field signal**. A marker can use different original channels in different wells; a physical channel can contain different markers in different wells.
 - Channel roles come exclusively from Excel. The CLI no longer asks which channels are nuclei or markers, or whether all channel combinations should be intersected.
 - Reports use `PLOT LAYOUT` for panel positions and condition order. Statistics remain separate by experiment, method, marker, analysis profile and comparison block.
+- `fia_web_report` packages all retained results as an offline interactive page with searchable measurements, point-to-image/mask inspection and an editable general annotation.
 - Results are stored in `fia_assay`; prepared marker images are in `fia_assay/markers`. Shared journals retain archived previous runs. Failed-image exclusions propagate to downstream analyses.
 
 **Start a fresh analysis with the new scheme.** Old results without scheme provenance cannot be used as current runs. There is no automatic conversion of old plate maps, folder names or channel-based marker identities. Updating code does not update imaging dependencies or change the numerical segmentation/intensity algorithms.
@@ -198,6 +199,7 @@ fia_collect_marker_intensity_results -i input_paths.json
 
 This standalone command selects nucleus runs and the latest compatible saved intensity for each assigned marker; it is not required after a successful measurement command.
 
+
 ### 3C. Field signal: thresholded SUM measurements and report
 
 Use this route only for wells assigned `Field signal: ...`, for example `Field signal: pFAK-Y397`:
@@ -214,6 +216,41 @@ By default, both nuclear normalization denominators exclude border nuclei. Add `
 Field signal generalizes the previously pFAK-specific commands. It retains SUM32, an inclusive threshold mask, RawIntDen, IntDen, positive area, connected-object counts and sizes, and separate normalizations by nucleus count and nuclear area. No watershed or background subtraction is added. See [field-signal measurement details](docs/PFAK.md).
 
 **Routes 3A–3C are independent:** run any subset, in any order, after common preparation. You do not need to repeat `select_channels` or nucleus segmentation for each marker. Marker routes select wells by their method/name assignments, even when those wells share a condition with other staining. General nuclear graphs and statistics belong to `fia_nuclei_report`; nuclear QC measurements remain in marker tables. Missing staining is `NOT_APPLICABLE`, never a measured zero. Report filtering applies after assignment-based selection and existing processing exclusions.
+
+### 4. Build an offline web report from completed results
+
+After completing the analyses and their reports, create one portable web report **per experiment folder**:
+
+```bash
+fia_web_report -i input_paths.json
+```
+
+The optional `--seed INTEGER` (default `0`) controls the reproducible random image examples only. Use lowercase `-i`. There are no new thresholds, statistical tests or analysis filters in this command. It reads existing results and their recorded scheme snapshots; it does not require a new live Excel scheme, ImageJ or StarDist inference. New installations include the web assets; after updating an existing checkout, run `python -m pip install -e .` in the FIA environment.
+
+**Before building:** remove or move unwanted result runs out of the experiment's `fia_assay` folder. Keep the raw files, saved projections, masks, ID maps and measurement runs referenced by the runs you retain. The builder includes **all retained runs**, including repeated analyses with identical parameters. It never deletes results, picks only the latest run, combines runs into one statistical sample or ingests earlier web reports/archived input copies as additional runs.
+
+Each invocation creates `fia_assay/FIA_Web_Report_<timestamp>_<unique-id>/`. Open its **`index.html`** by double-clicking. No server, internet connection or browser extension is required. Copy or ZIP the **entire folder**, including `assets` and `data`, when sharing it. Raw ND2/TIFF stacks are not copied into the bundle; their recorded paths remain visible.
+
+The English report includes:
+
+- An experiment overview, the selected run's plate/channel snapshot and a catalog of all available runs. Unique source images/wells and repeated run observations are distinguished.
+- Existing nucleus, nuclear-intensity and Field signal plots, reconstructed from saved `Plot_Data` with the same Matplotlib quartile/1.5-IQR and Scott-density rules. Original PDF/PNG graphs remain downloadable. Condition colors, well symbols and layout come from saved styles. Violin/boxplot populations and statistical units remain distinct.
+- **Point → image → mask:** click an image point to inspect its projection and masks. Enable **Explore individual observations** for nucleus/object distributions, then select a point to highlight the corresponding saved ID boundary. Table rows are selectable too. Aggregated well records lead to contributing images, not an invented single image. Foci IDs remain separate from morphology IDs.
+- Full saved CSV tables, including per-nucleus/per-object measurements, with all-column search, column filters, numeric/text sorting and pagination. Tables load on demand in local script chunks, avoiding `file://` fetch restrictions. Large nucleus/object point sets use pages of 2,000 points for interaction; **all observations still contribute to the distribution**, and all rows remain accessible. Original CSV files retain their numeric strings/precision.
+- Saved exclusion/filter summaries and counts before/after exclusions where available; failures, unavailable staining and measured zeros remain distinct. Unknown historical exclusions cannot be inferred. Failed/partial source runs are disclosed rather than silently replaced by successful runs.
+- Up to five deterministic random image examples per condition and plotted population, plus up to five excluded examples per condition. Fewer than five available images means all are shown. A missing mask is explicitly unavailable.
+- PNG display copies of all resolvable saved 2D projections and masks. No new Z projection, segmentation, watershed or intensity measurement is performed. Signal previews use one **linear min–max display range across conditions within each run/marker/projection-Z/dtype cohort**. Numeric masks/IDs use display colors. Original 16/32-bit files remain untouched; range, original dtype and source checksums are recorded. There is no Z-slice browser.
+- Foci tables, numbered nuclei, masks and explicit intersections; **no new Foci graphs or statistical comparisons**.
+
+The viewer can show saved ID boundaries over a projection. Exact object highlighting requires the matching saved ID TIFF; if it is missing, numbered previews/paths remain available and the limitation is shown. It never assigns a nucleus ID from a different analysis run. Missing or checksum-mismatched artifacts are reported; resolving a point does not trigger fresh analysis. The raw source path can be copied, but a local HTML page does not launch Fiji or guarantee an operating-system file reveal.
+
+**General annotation:** edit **Experiment annotation** in the browser and click **Save annotated report**. Save the downloaded `index_annotated_<timestamp>.html` beside `index.html` in the report folder. Reopening that file restores the note; the original HTML remains available. Transfer the entire folder to share the annotated revision. Notes are included in the exported HTML, not stored only in browser memory. There are no per-image or per-plot notes.
+
+**Logging and diagnostics:** `web_report.log` is created before reading result tables and updated during the build. `web_report_manifest.json` records the builder version, environment, source checksums, copied files, display ranges, elapsed time, warnings and final status. The terminal shows run/previews progress. `COMPLETE_WITH_WARNINGS` means the page is available but has disclosed source/preview limitations; `FAILED` retains the log/manifest for diagnosis. Existing report filters and statistical results are never changed by clicking, searching or annotating.
+
+The intended initial scale is about 60 wells × 5 images, with no hard 300-image limit. Memory and bundle size also depend on nucleus/object counts and retained runs. The browser loads images on demand, but a selected table is loaded fully for search/sort; this is not a server-backed solution for arbitrarily large experiments. Browser checks cover local `file://` opening, point-to-ID linkage and annotation round-trip in Chromium on Linux with Python 3.12 in the validation environment; the project's supported analysis environment remains Python 3.10. Native Windows/macOS and Safari should be verified with representative user data before relying on them for large batches.
+
+
 
 ### Prompts and repeat runs
 
@@ -243,6 +280,7 @@ All analysis commands require `-i/--input`. `-I` is not an alias. Use `COMMAND -
 | `fia_nuclei_report` | `--nuclei-runs latest\|all\|ask`, default latest. Shared report options below. |
 | `fia_marker_intensity_report` | `--collections latest\|all\|ask`, default latest; `--markers` comma-separated exact names/IDs or `all`, default all. |
 | `quantify_field_signal` | Required `-t/--threshold LOWER [UPPER]`; optional `--marker NAME`; `--include-border-nuclei`; `--nuclei-runs latest\|all\|ask`, default latest. |
+| `fia_web_report` | `--seed INTEGER`: deterministic example selection, default 0; all retained runs, no analysis/filter options. |
 | `fia_field_signal_report` | `--runs latest\|all\|ask`, default latest per analysis profile. Shared report options below. |
 
 Shared report options:
@@ -281,3 +319,4 @@ Field signal TIFFs are grouped by type under each measurement run: `Images/Field
 - [Field signal / pFAK](docs/PFAK.md)
 
 The repository's annotated golden standard is a routing/layout test fixture, not experimental data. The Excel file is a required input for all analysis routes.
+

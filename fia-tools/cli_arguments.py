@@ -16,7 +16,10 @@ def parse_arguments(command, argv=None):
     parser.add_argument('-i', '--input', required=True, help='JSON with paths_to_files experiment folders')
     if command in ('generate_foci_mask', 'quantify_nuclear_intensity', 'quantify_field_signal'):
         parser.add_argument('--marker', action='append', help='Exact marker name or ID from Excel; repeat to select several; default: all assigned to this method')
-    if command == 'select_channels':
+    if command == 'fia_web_report':
+        parser.description = 'Build a portable offline HTML report from ALL retained FIA runs in each experiment; no reanalysis.'
+        parser.add_argument('--seed', type=int, default=0, help='Deterministic random example selection seed (default: 0); does not affect analysis')
+    elif command == 'select_channels':
         parser.add_argument('--nuclei-only', action='store_true',
                             help='Prepare only the nuclei channel assigned by Excel in each well')
     elif command == 'generate_nuclei_mask':
@@ -68,3 +71,4 @@ def parse_arguments(command, argv=None):
         except (ValueError, OverflowError) as error:
             parser.error(str(error))
     return args
+

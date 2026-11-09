@@ -29,7 +29,9 @@ def main():
     from plate_design import preflight
     args = entrypoints._arguments(command)
     try:
-        preflight(args.input, getattr(args, 'template', None), command=command)
+        # Historical reports use their own snapshots, not today's live scheme.
+        if command != 'fia_web_report':
+            preflight(args.input, getattr(args, 'template', None), command=command)
     except (OSError, ValueError, KeyError) as error:
         print(f'Input validation failed: {error}', file=sys.stderr)
         return 2
@@ -47,3 +49,4 @@ if __name__ == '__main__':
     except (KeyboardInterrupt, EOFError):
         print('Analysis canceled.', file=sys.stderr)
         raise SystemExit(130)
+

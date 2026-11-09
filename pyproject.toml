@@ -1,6 +1,6 @@
 [project]
 name = "fia-tools"
-version = "0.1.0"
+version = "0.2.0"
 description = "Nuclear morphology, foci, nuclear marker intensity and whole-field signal analysis in confocal images."
 readme = "README.md"
 requires-python = ">=3.10,<3.11"
@@ -11,6 +11,7 @@ dependencies = [
     "openpyxl>=3.1",
     "matplotlib>=3.8,<4",
     "pillow>=10",
+    "tifffile>=2023.7.10",
     "psutil>=5.9,<8",
     "scikit-image>=0.25.2",
     "scipy>=1.11,<2",
@@ -38,3 +39,7 @@ fia_nuclei_report = "fia_tools:fia_nuclei_report"
 quantify_field_signal = "fia_tools:quantify_field_signal"
 fia_field_signal_report = "fia_tools:fia_field_signal_report"
 fia_diagnostics = "fia_tools:fia_diagnostics"
+fia_web_report = "fia_tools:fia_web_report"
+
+[tool.setuptools.package-data]
+fia_tools = ["web_assets/*.html", "web_assets/*.js", "web_assets/*.css"]

@@ -26,7 +26,7 @@ COMMANDS = (
     'select_channels', 'generate_nuclei_mask', 'generate_foci_mask',
     'quantify_foci', 'quantify_nuclear_intensity',
     'fia_collect_marker_intensity_results', 'fia_marker_intensity_report', 'fia_nuclei_report',
-    'quantify_field_signal', 'fia_field_signal_report',
+    'quantify_field_signal', 'fia_field_signal_report', 'fia_web_report',
 )
 
 
@@ -343,3 +343,4 @@ def run_command(command, argv, worker_path=None):
         return code or 1
     print(f'Temporary files: {record["cleanup"]["status"]}. Runtime log: {directory / "runtime.log"}', flush=True)
     return (128 - code if code < 0 else code) or (1 if journal_failed else 0)
+

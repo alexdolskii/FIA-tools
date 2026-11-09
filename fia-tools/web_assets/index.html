@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIA experiment report</title>
+<link rel="stylesheet" href="assets/style.css">
+<script id="annotation-data" type="application/json">{"text":"","updated":""}</script>
+<script>window.FIA_DATA = {};</script>
+<script defer src="data/catalog.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body>
+<header><div class="brand">FIA <span>Experiment report</span></div><span id="status" role="status"></span></header>
+<div class="layout">
+<nav aria-label="Report navigation"><a href="#overview">Experiment overview</a><a href="#plate">Plate &amp; channels</a><a href="#qc">Quality control</a><a href="#results">Results</a><a href="#gallery">Image examples</a><a href="#tables">Measurements &amp; statistics</a><a href="#methods">Methods &amp; files</a><label for="run-select">Analysis run</label><select id="run-select"></select><div id="run-list" class="dynamic"></div></nav>
+<main>
+<section id="overview"><h1 id="title">FIA experiment report</h1><div id="summary" class="dynamic"></div>
+<h2>Experiment annotation</h2><label for="annotation">Editable note (does not change measurements or analysis)</label><textarea id="annotation" rows="5" placeholder="Describe the experiment and your interpretation…"></textarea><button id="save-note">Save annotated report</button><span id="note-status"></span><p class="muted">Save the downloaded HTML beside index.html. Transfer the entire report folder. Browser memory alone is not a saved annotation.</p></section>
+<section id="plate"><h2>Plate &amp; channels</h2><p>Scheme snapshot for the selected run. Select a well to find its observations.</p><div id="plate-view" class="dynamic"></div></section>
+<section id="qc"><h2>Quality control</h2><div id="quality" class="dynamic"></div></section>
+<section id="results"><h2>Results</h2><div id="run-heading" class="dynamic"></div><label for="plot-select">Saved plot / population</label><select id="plot-select"></select><label><input id="explore" type="checkbox"> Explore individual observations</label><p class="muted">Overlapping points can also be selected with Tab/Enter or from the measurement table.</p><p id="plot-caption"></p><div id="charts" class="dynamic"></div><div id="plot-pages" class="dynamic"></div></section>
+<section id="gallery"><h2>Image examples</h2><p>Up to five deterministic random examples per condition and plotted population; excluded examples are separate. This selection does not filter the analysis.</p><div id="galleries" class="dynamic"></div></section>
+<section id="tables"><h2>Measurements &amp; statistics</h2><label for="table-select">Source table</label><select id="table-select"></select><label for="search">Search all values</label><input id="search" type="search" placeholder="Well, image, ID, value, exclusion reason…"><label for="filter-column">Column filter</label><select id="filter-column"></select><input id="filter-value" type="search" placeholder="Column contains…"><button id="clear-filter">Clear filters</button><a id="download-csv" download>Download original CSV</a><p id="table-count"></p><div id="table-pages" class="dynamic"></div><div id="table-view" class="dynamic table-scroll"></div></section>
+<section id="methods"><h2>Methods &amp; provenance</h2><p>Report filters, observations and statistical comparisons come from saved outputs. Interactive selection does not recompute tests or exclude observations.</p><div id="details" class="dynamic"></div><a href="web_report_manifest.json" download>Build manifest</a> · <a href="web_report.log" download>Build log</a></section>
+</main>
+<aside id="inspector"><h2>Selected observation</h2><p>Select a point, table row or image example.</p><div id="selection" class="dynamic"></div></aside>
+</div>
+<noscript>This offline report requires JavaScript. All original exported tables are available in the data folder.</noscript>
+</body></html>
