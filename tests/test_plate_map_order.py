@@ -153,11 +153,15 @@ def test_two_batch_panels_keep_eight_independent_comparisons(tmp_path):
 
     separate = analyze([(15 + i // 2 % 4, 2 + 5 * (i // 8), groups[i:i+2])
                         for i in range(0, 16, 2)])
-    combined = analyze([(15 + 2 * (i // 4 % 2), 2 + 5 * (i // 8), groups[i:i+4])
+    combined = analyze([(15 + i // 4 % 2, 2 + 5 * (i // 8), groups[i:i+4])
                         for i in range(0, 16, 4)])
+    grid = analyze([(15 + 2 * (i // 4 % 2), 3 + 5 * (i // 8), groups[i:i+4])
+                    for i in range(0, 16, 4)])
     assert len(separate['layout_panels']) == 8
     key = lambda row: (row['Block'], row['Metric'], row['Treatment'])
     assert sorted(separate['statistics'], key=key) == sorted(combined['statistics'], key=key)
+    assert sorted(grid['statistics'], key=key) == sorted(combined['statistics'], key=key)
+    assert grid['images'] == combined['images'] and grid['nuclei'] == combined['nuclei']
     assert {(r['Control'], r['Treatment']) for r in combined['statistics']} == {
         (groups[i+c], groups[i+t]) for i in range(0, 16, 4) for c, t in ((0, 1), (3, 2))}
     style = combined['plot_style']
@@ -175,6 +179,16 @@ def test_two_batch_panels_keep_eight_independent_comparisons(tmp_path):
     assert all(r['Group'] != groups[5] for r in combined['images'])
     for row in style['images']:
         assert abs(row['X_position'] - (groups.index(row['Group']) % 8 + 1)) < 0.2
+
+    # Row 16 and column G are blank: four panels in Excel reading order.
+    panels = grid['plot_style']['panels']
+    assert [p['groups'] for p in panels] == [groups[:4], groups[8:12], groups[4:8], groups[12:]]
+    assert plots.panel_grid(panels)[2] == [(0, 0, 4), (0, 5, 9), (1, 0, 4), (1, 5, 9)]
+    assert [p['title'] for p in panels] == ['Alpha — Run 7', 'Beta — Run 7', 'Alpha — Run 2', 'Beta — Run 2']
+    for panel in panels:
+        assert list(panel['labels'].values()) == list('ABCD')
+        assert len(list(plot_palette.panel_brackets(panel, comparisons))) == 2
+    assert [r['X_position'] for r in grid['plot_style']['conditions']] == [1, 2, 3, 4] * 4
 
 
 def test_blank_template_has_no_assignments_and_golden_is_complete():

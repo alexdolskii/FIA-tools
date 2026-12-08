@@ -25,14 +25,18 @@ A block appears once in PLOT LAYOUT as one complete horizontal strip. Its condit
 
 ### Multiple comparison blocks per panel
 
-Touching strips of different colors share a panel. A blank column separates panels. Two multicolor bands on consecutive nonempty layout rows continue the same panel if both their left and right columns match. A single-color strip always keeps its own panel. No condition names or batch numbers are parsed to decide placement.
+Touching horizontal strips of different colors share a panel. A blank column separates panels horizontally. **A blank row starts a new row of panels**, even when the columns above and below match. FIA reads the layout from top to bottom, left to right within each row. Placement depends on cell positions, not condition names or batch numbers.
 
-| Panel | Positions 1–4 | Positions 5–8 |
+| 2 × 2 grid | Left panel | Right panel |
 | --- | --- | --- |
-| Left | B15:E15 | B17:E17 |
-| Right | G15:J15 | G17:J17 |
+| Top | C15:F15 | H15:K15 |
+| Bottom | C17:F17 | H17:K17 |
 
-Leave column F empty in the layout. Put two differently colored comparison pairs in each range, using eight distinct fills in total for eight independent comparisons. Read left to right across the first row of a panel and then across the second row. A divider marks the row change. Each pair keeps its own bold control, palette and Holm family. The panel does not pool conditions or create cross-batch comparisons.
+Leave column G and row 16 empty. Put two differently colored comparison pairs in each range, using eight distinct fills in total. This gives four panels with four conditions each. When panel titles repeat, a shared ending such as “Batch #1” moves from the axis labels to the heading if it distinguishes the panels. Tables retain the full condition names.
+
+**Two panels with eight conditions each:** move the bottom ranges to C16:F16 and H16:K16. Multicolor strips continue on the same axis only when both edges match on immediately adjacent Excel rows. A divider marks the row change. A single-color strip always keeps its own panel. FIA 0.2.1 also joined aligned multicolor strips across blank rows; use adjacent rows to retain that arrangement in 0.2.2.
+
+Both arrangements keep the same eight comparisons. Each pair has its own bold control, palette and Holm family. A layout change alone requires regenerating the report, not the measurements.
 
 Within one comparison block, a condition label must consistently identify the same role. Statistical reports require an unambiguous bold control and treatment. Descriptive reports preserve the shared palette rules and warn when no unique control is marked. The label “Control” alone never assigns that role.
 

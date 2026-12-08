@@ -124,19 +124,40 @@ def p_label(row):
     return '****' if p < 0.0001 else '***' if p < 0.001 else '**' if p < 0.01 else '*' if p < 0.05 else 'ns'
 
 
-def short_labels(groups):
-    """Move only a shared whole-word prefix into a title; never change group identities."""
+def short_labels(groups, *, suffix=False):
+    """Move shared whole words into a title without changing group identities."""
     tokens = [group.split() for group in groups]
     shared = 0
-    for words in zip(*tokens):
+    ordered = [reversed(words) for words in tokens] if suffix else tokens
+    for words in zip(*ordered):
         if len(set(words)) != 1:
             break
         shared += 1
     shared = min(shared, min(map(len, tokens)) - 1)
-    labels = {group: ' '.join(words[shared:]) for group, words in zip(groups, tokens)}
-    if shared <= 0 or len(set(labels.values())) != len(groups):
+    if shared <= 0:
         return '', {group: group for group in groups}
-    return ' '.join(tokens[0][:shared]), labels
+    labels = {group: ' '.join(words[:-shared] if suffix else words[shared:])
+              for group, words in zip(groups, tokens)}
+    if len(set(labels.values())) != len(groups):
+        return '', {group: group for group in groups}
+    return ' '.join(tokens[0][-shared:] if suffix else tokens[0][:shared]), labels
+
+
+def _distinguish_titles(panels):
+    """Disambiguate repeated headings only when shared suffixes distinguish all of them."""
+    by_title = {}
+    for panel in panels:
+        by_title.setdefault(panel['title'], []).append(panel)
+    for title, matches in by_title.items():
+        if len(matches) < 2:
+            continue
+        parts = [short_labels(p['labels'].values(), suffix=True) for p in matches]
+        suffixes = {suffix for suffix, _ in parts}
+        if '' in suffixes or len(suffixes) != len(matches):
+            continue
+        for panel, (suffix, labels) in zip(matches, parts):
+            panel['title'] = f'{title} — {suffix}'
+            panel['labels'] = {group: labels[label] for group, label in panel['labels'].items()}
 
 
 def plot_panels(data):
@@ -153,6 +174,7 @@ def plot_panels(data):
                            'layout_end_column': item['end_column']})
             if 'blocks' in item:
                 panels[-1]['blocks'] = item['blocks']
+        _distinguish_titles(panels)
         return panels
     blocks = {color: list(groups) for color, groups in data.get('blocks', {}).items()}
     if not blocks:

@@ -170,12 +170,12 @@ def _display_panels(strips):
     """Join touching color blocks, then stack aligned multicolor bands.
 
     A single-color strip keeps its historical panel and metadata. Only
-    multicolor bands can continue on the next nonempty layout row, and
-    only when both edges line up. Never infer batches from label text.
+    multicolor bands can continue on the immediately following Excel row,
+    and only when both edges line up. A blank row separates panels.
     """
     panels = []
     previous = {}
-    for _, row in groupby(strips, key=lambda strip: strip["row"]):
+    for row_number, row in groupby(strips, key=lambda strip: strip["row"]):
         bands = []
         for strip in row:
             if not bands or strip["column"] > bands[-1][-1]["end_column"] + 1:
@@ -188,7 +188,7 @@ def _display_panels(strips):
                 panels.append(band[0])
                 continue
             span = band[0]["column"], band[-1]["end_column"]
-            panel = previous.get(span)
+            panel = previous.get((row_number, span))
             if panel is None:
                 panel = {
                     "row": band[0]["row"],
@@ -204,7 +204,7 @@ def _display_panels(strips):
                 panel["blocks"].append(strip)
                 panel["groups"].extend(strip["groups"])
                 panel["cells"].update(strip["cells"])
-            current[span] = panel
+            current[(row_number + 1, span)] = panel
         previous = current
     return panels
 
