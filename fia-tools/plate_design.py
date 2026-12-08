@@ -9,6 +9,7 @@ import io
 import json
 import re
 import unicodedata
+from itertools import groupby
 from pathlib import Path
 from zipfile import BadZipFile
 
@@ -165,6 +166,49 @@ class PlateDesign:
                 for well, item in self.wells.items()]
 
 
+def _display_panels(strips):
+    """Join touching color blocks, then stack aligned multicolor bands.
+
+    A single-color strip keeps its historical panel and metadata. Only
+    multicolor bands can continue on the next nonempty layout row, and
+    only when both edges line up. Never infer batches from label text.
+    """
+    panels = []
+    previous = {}
+    for _, row in groupby(strips, key=lambda strip: strip["row"]):
+        bands = []
+        for strip in row:
+            if not bands or strip["column"] > bands[-1][-1]["end_column"] + 1:
+                bands.append([])
+            bands[-1].append(strip)
+
+        current = {}
+        for band in bands:
+            if len(band) == 1:
+                panels.append(band[0])
+                continue
+            span = band[0]["column"], band[-1]["end_column"]
+            panel = previous.get(span)
+            if panel is None:
+                panel = {
+                    "row": band[0]["row"],
+                    "column": span[0],
+                    "end_column": span[1],
+                    "block": None,
+                    "blocks": [],
+                    "groups": [],
+                    "cells": {},
+                }
+                panels.append(panel)
+            for strip in band:
+                panel["blocks"].append(strip)
+                panel["groups"].extend(strip["groups"])
+                panel["cells"].update(strip["cells"])
+            current[span] = panel
+        previous = current
+    return panels
+
+
 def read_design(path, allow_empty=False):
     path = Path(path)
     content = path.read_bytes()
@@ -249,7 +293,7 @@ def read_design(path, allow_empty=False):
                                'cell': cell.coordinate, 'channels': assignments, 'intersections': intersections}
         if not wells and not allow_empty:
             raise ValueError('Plate Map has no annotated wells; fill the template before analysis')
-        panels, located, blocks = [], set(), set()
+        strips, located, blocks = [], set(), set()
         for row in range(15, 22):
             column = 2
             while column <= 13:
@@ -266,7 +310,7 @@ def read_design(path, allow_empty=False):
                     if group not in conditions or conditions[group] != (_color(cell), bool(cell.font.bold)):
                         raise ValueError(f'PLOT LAYOUT!{cell.coordinate}: label/fill/bold must match Plate Map')
                     if _color(cell) != block:
-                        raise ValueError(f'PLOT LAYOUT!{cell.coordinate}: leave a blank column between blocks')
+                        break
                     if group in located:
                         raise ValueError(f'PLOT LAYOUT: repeated condition {group!r}')
                     located.add(group)
@@ -277,11 +321,11 @@ def read_design(path, allow_empty=False):
                 if set(groups) != expected:
                     raise ValueError(f'PLOT LAYOUT: strip at row {row} must contain every condition of its color block')
                 blocks.add(block)
-                panels.append({'row': row, 'column': start, 'end_column': column - 1,
+                strips.append({'row': row, 'column': start, 'end_column': column - 1,
                                'block': block, 'groups': groups, 'cells': cells})
         if located != set(conditions):
             raise ValueError('PLOT LAYOUT: missing conditions: ' + ', '.join(sorted(set(conditions) - located)))
-        return PlateDesign(path, content, wells, panels)
+        return PlateDesign(path, content, wells, _display_panels(strips))
     finally:
         book.close()
 

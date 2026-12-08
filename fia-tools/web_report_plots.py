@@ -4,7 +4,7 @@ from collections import defaultdict
 
 import numpy as np
 from matplotlib import cbook, mlab
-
+from plot_palette import panel_brackets
 from web_report_data import numeric, rows
 
 
@@ -70,7 +70,10 @@ def charts(run):
                            and r.get('Control') in panel['groups'] and r.get('Treatment') in panel['groups']]
             if plot == 'Nuclei_count_all' or observation == 'object':
                 comparisons = []
-            assembled.append({**panel, 'conditions': conditions, 'comparisons': comparisons})
+            brackets = list(panel_brackets(panel, comparisons))
+            assembled.append({**panel, 'conditions': conditions,
+                              'comparisons': [row for _, row in brackets],
+                              'bracket_levels': [level for level, _ in brackets]})
         result.append({'plot': plot, 'metric': metric, 'observation': observation,
                        'info': info.get(plot, {}), 'panels': assembled})
     return result

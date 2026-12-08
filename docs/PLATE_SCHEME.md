@@ -21,7 +21,18 @@ Image filenames must contain exactly one well identifier, `WellA01` through `Wel
 
 The headers identify physical well columns. Merged row labels are permitted outside the input grids. Do not merge input cells, use formulas as annotations, or use conditional formatting to encode roles. Guide, Reference and dropdown examples are documentation, not additional inputs.
 
-A block appears once in PLOT LAYOUT and lists every condition in that block exactly once. Its names, colors and bold settings match the physical plate map. Side-by-side strips need at least one empty column between them. Strips can appear on different rows: their row/column positions define the panel grid. A strip itself is horizontal; stacked blocks are separate strips, not one condition per vertical cell.
+A block appears once in PLOT LAYOUT as one complete horizontal strip. Its condition names, colors and bold settings match the physical plate map. Do not split a color across rows or gaps.
+
+### Multiple comparison blocks per panel
+
+Touching strips of different colors share a panel. A blank column separates panels. Two multicolor bands on consecutive nonempty layout rows continue the same panel if both their left and right columns match. A single-color strip always keeps its own panel. No condition names or batch numbers are parsed to decide placement.
+
+| Panel | Positions 1–4 | Positions 5–8 |
+| --- | --- | --- |
+| Left | B15:E15 | B17:E17 |
+| Right | G15:J15 | G17:J17 |
+
+Leave column F empty in the layout. Put two differently colored comparison pairs in each range, using eight distinct fills in total for eight independent comparisons. Read left to right across the first row of a panel and then across the second row. A divider marks the row change. Each pair keeps its own bold control, palette and Holm family. The panel does not pool conditions or create cross-batch comparisons.
 
 Within one comparison block, a condition label must consistently identify the same role. Statistical reports require an unambiguous bold control and treatment. Descriptive reports preserve the shared palette rules and warn when no unique control is marked. The label “Control” alone never assigns that role.
 

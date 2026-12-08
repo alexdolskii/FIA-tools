@@ -99,6 +99,8 @@ Place exactly one **`FIA*.xlsx`** in each raw-image folder before starting, for 
 
 On **Plate Map**, annotate conditions in B2:M9. Direct solid fill defines a comparison block; bold defines its control, independent of the condition name. Draw each block as one horizontal strip in **PLOT LAYOUT**, B15:M21: arrange panels side by side, vertically or in a grid. Within a strip, conditions appear left to right. Use the same labels, fills and bold settings as above.
 
+**Multiple comparisons on one axis (0.2.1):** place different colored strips directly beside one another. Leave a blank column between panels. Multicolor rows with both edges aligned continue the same panel, top to bottom. A divider separates rows. Each color keeps its own control and statistical tests; single-color rows stay separate. See the [two-panel example](docs/PLATE_SCHEME.md#multiple-comparison-blocks-per-panel).
+
 On **Channels**, the four cells for a well are original C1–C4. Each existing channel must contain `Method: marker name` or `Ignore`. Use exactly one `Nuclei` assignment per annotated well. A blank channel cell means an absent trailing channel; all cells are blank for an unused well. `Fiber` is recorded but excluded from FIA measurements. Marker names are freely editable after the colon.
 
 For example, a three-channel well could contain `Nuclei: DAPI`, `Ignore`, `Field signal: pFAK-Y397`, then a blank C4. Another well in the same condition may have different staining and channel assignments. The method text before the colon selects the analysis route; the name after it is the exact marker name used by `--marker`. Do not renumber channels when ignoring one.
@@ -117,7 +119,7 @@ It accepts Excel, screenshots, photographs, PDFs, handwritten schemes and text d
 
 Unreadable or missing information is queried rather than guessed. An image-only review cannot verify the internal structure of an Excel workbook. Structure, software compatibility and agreement with raw images are separate checks.
 
-**Format compatibility:** the bundled template and validator use the **Plate Map / Channels / PLOT LAYOUT** contract from [PR #4](https://github.com/alexdolskii/FIA-tools/pull/4), originally verified at commit `ff10a8d3c2c8985c05580544389bff82b53a39ca` and included in `tech_dev`. The common format is also intended for future UMA support, which must be verified in the intended UMA version. Older Order / Group templates use a different format and require an agreed conversion.
+**Format compatibility:** the standalone validator bundled with the original [shared scheme](https://github.com/alexdolskii/FIA-tools/pull/4) predates multicolor panels. Use the application preflight in FIA 0.2.1 or UMA 0.2.31 for these layouts. Older Order / Group templates use a different format and require conversion.
 
 If the personal skill is installed, select it in ChatGPT/Codex and attach the scheme, for example:
 

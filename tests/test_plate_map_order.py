@@ -7,6 +7,7 @@ import marker_intensity_report as report
 import marker_report_data as inputs
 import marker_report_plots as plots
 import plate_design
+import plot_palette
 import pytest
 from marker_report_statistics import calculate_statistics
 from openpyxl import load_workbook
@@ -129,6 +130,51 @@ def test_layout_is_saved_in_report_and_source_snapshot(tmp_path):
     assert status['Condition_order_source'] == 'plot_layout'
     assert (output/'plate_design.xlsx').read_bytes() == template.read_bytes()
     assert not list((output/'Plots').glob('*Nuclei*'))
+
+
+def test_two_batch_panels_keep_eight_independent_comparisons(tmp_path):
+    groups = [f'Study {arm} {condition} Run {batch}' for arm in ('Alpha', 'Beta')
+              for batch in (7, 2) for condition in 'ABCD']
+    design, populations = {}, []
+    for i, group in enumerate(groups):
+        for rep in range(2):
+            well = f'{"ABCD"[i // 8 + 2 * rep]}{i % 8 + 1:02d}'
+            design[well] = (group, i % 4 in (0, 3), f'AABB{i // 2:02X}')
+            populations.append((well, [1] if i == 5 else [i + rep, i + 3]))
+    path = plate(tmp_path/'FIA.xlsx', design)
+    base = annotated(populations)
+
+    def analyze(strips):
+        data = read_design(layout(path, strips), unit='well', data=deepcopy(base))
+        data['plot_style'] = plots.prepare_plot_style(data, 2)
+        inputs.filter_images(data, 2)
+        inputs.aggregate(data)
+        return calculate_statistics(data)
+
+    separate = analyze([(15 + i // 2 % 4, 2 + 5 * (i // 8), groups[i:i+2])
+                        for i in range(0, 16, 2)])
+    combined = analyze([(15 + 2 * (i // 4 % 2), 2 + 5 * (i // 8), groups[i:i+4])
+                        for i in range(0, 16, 4)])
+    assert len(separate['layout_panels']) == 8
+    key = lambda row: (row['Block'], row['Metric'], row['Treatment'])
+    assert sorted(separate['statistics'], key=key) == sorted(combined['statistics'], key=key)
+    assert {(r['Control'], r['Treatment']) for r in combined['statistics']} == {
+        (groups[i+c], groups[i+t]) for i in range(0, 16, 4) for c, t in ((0, 1), (3, 2))}
+    style = combined['plot_style']
+    panels = style['panels']
+    assert [p['title'] for p in panels] == ['Alpha', 'Beta']
+    assert [p['groups'] for p in panels] == [groups[:8], groups[8:]]
+    assert plots.panel_grid(panels)[2] == [(0, 0, 4), (0, 5, 9)]
+    metric = combined['statistics'][0]['Metric']
+    comparisons = [r for r in combined['statistics'] if r['Metric'] == metric]
+    assert plot_palette.bracket_height(panels, comparisons) == 1
+    for panel in panels:
+        assert len(list(plot_palette.panel_brackets(panel, comparisons))) == 4
+    assert [r['X_position'] for r in style['conditions']] == list(range(1, 9)) * 2
+    assert [r['Is_control'] for r in style['conditions']] == [True, False, False, True] * 4
+    assert all(r['Group'] != groups[5] for r in combined['images'])
+    for row in style['images']:
+        assert abs(row['X_position'] - (groups.index(row['Group']) % 8 + 1)) < 0.2
 
 
 def test_blank_template_has_no_assignments_and_golden_is_complete():

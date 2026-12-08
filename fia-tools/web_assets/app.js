@@ -392,6 +392,17 @@ function drawCharts() {
       y: 25,
       'font-size': 12
     }, plot.metric));
+    let position = 0, previousRow;
+    for (const block of panel.blocks || []) {
+      if (position && previousRow !== block.row) {
+        const divider = x(position - 0.5);
+        chart.append(svg('line', {
+          x1: divider, x2: divider, y1: top, y2: bottom, stroke: '#CBD5E1'
+        }));
+      }
+      position += block.groups.length;
+      previousRow = block.row;
+    }
     panel.conditions.forEach((group, gi) => {
       const center = x(gi),
         s = group.shape;
@@ -516,7 +527,8 @@ function drawCharts() {
       const dataHigh = Math.max(0, ...values),
         dataLow = Math.min(0, ...values),
         span = dataHigh - dataLow || 1;
-      const yy = y(dataHigh + span * (.085 + i * .12)),
+      const level = panel.bracket_levels?.[i] ?? i;
+      const yy = y(dataHigh + span * (.085 + level * .12)),
         p = number(comparison.P_Holm);
       const label = comparison.Status !== 'TESTED' || p === null ? 'Not tested' : p < .0001 ? '****' : p < .001 ? '***' : p < .01 ? '**' : p < .05 ? '*' : 'ns';
       const bracket = svg('path', {

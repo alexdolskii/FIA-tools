@@ -151,6 +151,8 @@ def plot_panels(data):
                            'title': heading or f'Block {index}', 'labels': labels, 'context': context,
                            'layout_row': item['row'], 'layout_column': item['column'],
                            'layout_end_column': item['end_column']})
+            if 'blocks' in item:
+                panels[-1]['blocks'] = item['blocks']
         return panels
     blocks = {color: list(groups) for color, groups in data.get('blocks', {}).items()}
     if not blocks:
@@ -307,6 +309,17 @@ def short_plot_note(data, observation, field=None, name=None):
     return population + filtering + ' Box: median and IQR.' + inference + cohort + encoding + area_note
 
 
+def draw_row_dividers(ax, panel):
+    """Mark continued layout rows without using image counts or label text."""
+    position = 0
+    row = None
+    for block in panel.get('blocks', []):
+        if position and row != block['row']:
+            ax.axvline(position + .5, color='#CBD5E1', linewidth=1, zorder=0)
+        position += len(block['groups'])
+        row = block['row']
+
+
 def panel_grid(panels):
     """Respect the drawn panel positions; blank Excel columns are gutters."""
     if not all('layout_row' in p for p in panels):
@@ -346,8 +359,7 @@ def _render_figure(data, spec, panels, points, comparisons, limits, high, span, 
         wrapped[panel['id']] = {group: wrap_label(label, label_widths[panel['id']], FONT_SIZES['axis'])
                                 for group, label in panel['labels'].items()}
     label_lines = max(label.count('\n') + 1 for labels in wrapped.values() for label in labels.values())
-    levels = max(sum(r['Control'] in p['groups'] and r['Treatment'] in p['groups']
-                     for r in comparisons) for p in panels)
+    levels = palette.bracket_height(panels, comparisons)
     title_height = 0.36 * (heading.count('\n') + 1) + (0.28 * (subtitle.count('\n') + 1) if subtitle else 0)
     caption_height = 0.21 * (caption.count('\n') + 1) + 0.25
     plot_height = rows * (3.7 + 0.26 * label_lines + 0.3 * levels + 0.70)
@@ -368,6 +380,7 @@ def _render_figure(data, spec, panels, points, comparisons, limits, high, span, 
             grid_row, start, end = positions[index]
             ax = fig.add_subplot(grid[grid_row, start:end])
             ax.set_label(panel['id'])
+            draw_row_dividers(ax, panel)
             styles = {row['Group']: row for row in data['plot_style']['conditions'] if row['Panel'] == panel['id']}
             labels = []
             panel_lines = max(label.count('\n') + 1 for label in wrapped[panel['id']].values())
@@ -393,8 +406,7 @@ def _render_figure(data, spec, panels, points, comparisons, limits, high, span, 
                                    textcoords='offset points', ha='center', va='top',
                                    fontsize=FONT_SIZES['sample'], annotation_clip=False)
                 text.set_gid('sample_size')
-            local = [r for r in comparisons if r['Control'] in panel['groups'] and r['Treatment'] in panel['groups']]
-            for level, row in enumerate(local):
+            for level, row in palette.panel_brackets(panel, comparisons):
                 left, right = sorted(panel['groups'].index(g) + 1 for g in (row['Control'], row['Treatment']))
                 bottom = high + span * (0.09 + level * 0.11)
                 top = bottom + span * 0.025
@@ -447,9 +459,9 @@ def render_plots(data, folder, progress=None, plot_format='pdf'):
     data['plot_data'] = plot_rows(data)
     panels = data['plot_style']['panels']
     styles = {(row['Panel'], row['Group']): row for row in data['plot_style']['conditions']}
-    data['plot_labels'] = [dict(zip(LABEL_COLUMNS[:6], (p['id'], p['block'], p['context'], p['title'], group, p['labels'][group])))
+    data['plot_labels'] = [dict(zip(LABEL_COLUMNS[:6], (p['id'], block['block'], p['context'], p['title'], group, p['labels'][group])))
                            | {key: styles[p['id'], group][key] for key in palette.CONDITION_COLUMNS}
-                           for p in panels for group in p['groups']]
+                           for p in panels for block in p.get('blocks', [p]) for group in block['groups']]
     plots = []
     specs = plot_specs(data)
     if progress:
@@ -464,8 +476,7 @@ def render_plots(data, folder, progress=None, plot_format='pdf'):
         low, high = (min(values), max(values)) if values else (0, 1)
         # Annotation spacing must also cover a zero-based axis when observations are nearly constant.
         span = max(high - low, high - min(0, low), abs(high) * 0.15) or 1
-        levels = max(sum(r['Control'] in p['groups'] and r['Treatment'] in p['groups']
-                         for r in metric_comparisons) for p in panels)
+        levels = palette.bracket_height(panels, metric_comparisons)
         limits = min(0, low - span * 0.05), high + span * (0.2 + levels * 0.11)
         note = plot_note(data, name, observation, comparisons)
         path = folder / (name + ('.pdf' if plot_format == 'pdf' else '.png'))

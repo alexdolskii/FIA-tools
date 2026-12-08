@@ -9,6 +9,7 @@ from marker_report_plots import (
     assigned_group,
     draw_distribution,
     draw_image_points,
+    draw_row_dividers,
     p_label,
     panel_grid,
     plot_font,
@@ -28,8 +29,7 @@ def render_object_areas(data, folder, plot_format, progress=None):
         comparisons = [row for row in data['statistics'] if row['Metric'] == field]
         high = max([row['Area'] for row in objects], default=1)
         span = high or 1
-        levels = max((sum(r['Control'] in p['groups'] and r['Treatment'] in p['groups'] for r in comparisons)
-                      for p in panels), default=0)
+        levels = palette.bracket_height(panels, comparisons)
         limits = (0, high + span * (0.2 + levels * .12))
         panel_width = max(7.2, 1.85 * max(len(p['groups']) for p in panels))
         labels = {p['id']: {g: wrap_label(p['labels'][g], (panel_width - 1.3) * 72 / len(p['groups']), 12)
@@ -48,6 +48,7 @@ def render_object_areas(data, folder, plot_format, progress=None):
                     pair = grid[row, start:end].subgridspec(1, 2)
                     for column, observation in enumerate(('image', 'object')):
                         ax = fig.add_subplot(pair[0, column])
+                        draw_row_dividers(ax, panel)
                         for position, group in enumerate(panel['groups'], 1):
                             records = [row for row in (points if observation == 'image' else objects) if row['Group'] == group]
                             values = [row['Value' if observation == 'image' else 'Area'] for row in records]
@@ -65,8 +66,7 @@ def render_object_areas(data, folder, plot_format, progress=None):
                                         xytext=(0, -(16 + 15 * label_lines)), textcoords='offset points',
                                         ha='center', va='top', fontsize=10, annotation_clip=False)
                         if column == 0:
-                            local = [r for r in comparisons if r['Control'] in panel['groups'] and r['Treatment'] in panel['groups']]
-                            for level, row in enumerate(local):
+                            for level, row in palette.panel_brackets(panel, comparisons):
                                 left, right = sorted(panel['groups'].index(g) + 1 for g in (row['Control'], row['Treatment']))
                                 bottom = high + span * (.06 + level * .12)
                                 top = bottom + span * .025

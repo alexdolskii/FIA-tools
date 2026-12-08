@@ -79,6 +79,19 @@ def condition_styles(groups, control=None):
     return result
 
 
+def panel_brackets(panel, comparisons):
+    """Reuse the same heights for independent, non-overlapping strips."""
+    for block in panel.get('blocks', [panel]):
+        groups = block['groups']
+        local = (r for r in comparisons if r['Control'] in groups and r['Treatment'] in groups)
+        yield from enumerate(local)
+
+
+def bracket_height(panels, comparisons):
+    """Count the maximum number of stacked brackets in a single strip."""
+    return max((level + 1 for p in panels for level, _ in panel_brackets(p, comparisons)), default=0)
+
+
 def panel_control(panel, design, blocks):
     """Only explicit plate roles qualify; a name such as 'Control' is irrelevant."""
     members = blocks.get(panel['block'], {})
@@ -106,11 +119,18 @@ def build_style(panels, design, blocks, images, min_nuclei):
     """Build the full style manifest from the plate design and pre-filter images."""
     conditions, wells, warnings = [], [], []
     for panel in panels:
-        control = panel_control(panel, design, blocks)
-        if control is None:
-            warnings.append(f'{panel["id"]}: no unambiguous control is marked; colors are categorical. '
-                            'Lavender does not designate a control in this panel.')
-        conditions.extend({'Panel': panel['id'], **item} for item in condition_styles(panel['groups'], control))
+        # Roles and colors restart per comparison block, but positions run
+        # continuously along the entire display panel, even for empty groups.
+        offset = 0
+        for block in panel.get('blocks', [panel]):
+            control = panel_control(block, design, blocks)
+            if control is None:
+                warnings.append(f'{panel["id"]}: no unambiguous control is marked; colors are categorical. '
+                                'Lavender does not designate a control in this block.')
+            for item in condition_styles(block['groups'], control):
+                item['X_position'] += offset
+                conditions.append({'Panel': panel['id'], **item})
+            offset += len(block['groups'])
         for group in panel['groups']:
             # Include wells without images so a later absence cannot reassign symbols.
             names = sorted({row['Well'] for row in design + images if row['Group'] == group})
